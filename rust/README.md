@@ -101,6 +101,7 @@ Deliberate divergences:
 | Default resolver | `Resolv.getaddresses`: the hosts file and DNS | `getaddrinfo`: whatever the name service switch consults, in its order |
 | Returned addresses | frozen strings | `IpAddr` |
 | `mailto://host` with no query | `URI::InvalidComponentError` escapes | malformed |
+| Denied networks | `Policy#deny`, also applied to NAT64/SIIT-embedded IPv4 (`conformance/denied.json`) | none: wrap a `Policy` in a `Classifier` |
 
 URLs are read with Ruby's `URI.parse` grammar, RFC 3986 and the checks its
 scheme classes add, not the WHATWG grammar most Rust URL crates follow: a

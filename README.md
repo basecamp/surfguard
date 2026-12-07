@@ -43,6 +43,17 @@ Surfguard.blocked_address?(ip, policy: :default)
 
 `:iana_special_use` additionally blocks every prefix in the checked-in IANA IPv4 and IPv6 special-purpose registries, including AMT, AS112, and the whole NAT64 well-known prefix. Use it for advertised or discovered infrastructure values. A target must never choose its own policy; trusted consumer code chooses it.
 
+`policy:` also accepts a `Surfguard::Policy`. `Surfguard::Policy.default` and `Surfguard::Policy.iana_special_use` judge exactly as their symbols do. To refuse publicly addressed destinations that your own infrastructure trusts, such as your own hosts behind a firewall, derive a policy that denies their networks:
+
+```ruby
+OUTBOUND = Surfguard::Policy.default.deny(*DENIED_NETWORKS)
+DISCOVERY = OUTBOUND.iana_special_use
+
+Surfguard.resolve_public_ips(host, policy: OUTBOUND)
+```
+
+`deny` and `iana_special_use` each return a new frozen policy, and calls accumulate in any order. A denied network is refused ahead of every other rule, including as the IPv4 address embedded in a NAT64 or SIIT translation. `deny` accepts `address/length` strings and `IPAddr` networks and raises `ArgumentError` for anything else. Build policies once, from trusted configuration.
+
 For CIMD and similar discovery, strict address policy is only one layer. Consumers must still enforce HTTPS, reject userinfo, revalidate and pin redirects, limit response bytes, and apply egress controls.
 
 The host API accepts `String` or `IPAddr`; URL APIs accept `String`. Network prefixes are not endpoints. Invalid encodings, NUL, non-ASCII host syntax, unstable coercion, malformed resolver answers, and oversized answer sets fail closed. Unknown policies raise `ArgumentError` from every API.
@@ -157,7 +168,7 @@ Surfguard blocks private, loopback, link-local, CGNAT, documentation, benchmark,
 
 Address labels cannot prove reachability. DNS rebinding is prevented only when the caller pins. Ruby `Resolv` can differ from NSS sources such as mDNS or LDAP; platform and version configuration can also change AAAA behavior. A glibc `no-aaaa` setting does not control pure-Ruby `Resolv`.
 
-Custom DNS64 prefixes cannot be decoded from an address without deployment configuration. ISATAP and 6rd can give deployment-specific meaning to otherwise public-looking IPv6 addresses. Publicly addressed space may be routed internally. Platform aliases can also live in globally addressed space. Surfguard does not add a hostname blocklist or attempt to infer those topologies. Enforce outbound firewall/egress ACLs so the fetch worker cannot reach internal services even when addressing is unusual.
+Custom DNS64 prefixes cannot be decoded from an address without deployment configuration. ISATAP and 6rd can give deployment-specific meaning to otherwise public-looking IPv6 addresses. Publicly addressed space may be routed internally. Platform aliases can also live in globally addressed space. Surfguard does not add a hostname blocklist or attempt to infer those topologies; deny the networks you know with `Surfguard::Policy#deny`. Enforce outbound firewall/egress ACLs so the fetch worker cannot reach internal services even when addressing is unusual.
 
 The default policy intentionally admits public NAT64/SIIT destinations and globally reachable AMT/AS112 services. The strict policy intentionally overblocks all registered special-purpose prefixes. Choose based on the trusted source of the target, not target-supplied data.
 
