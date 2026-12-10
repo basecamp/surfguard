@@ -37,12 +37,12 @@ proxy configuration, and resolver/NSS divergence remain deployment risks requiri
 
 ## Accepted governance risk
 
-SG-02 is accepted as a **High residual risk**: one principal can initiate and approve a release,
-self-review remains enabled, and the current admin/write radius is external trust. Until a second
-authorized principal is available, the compensating controls are immutable release tags, no admin
-environment bypass, protected workflows, least-privilege jobs, reproducible package comparison,
-canonical-registry-byte confirmation, and read-only control-state checks. This decision is revisited
-only when a second authorized principal becomes available.
+SG-02, one principal initiating and approving a release, is closed. A member of
+`@basecamp/surfguard-releasers` tags a release, and `jeremy` or a member of `@basecamp/sip` other
+than that person must approve it: self-review is disabled on every release environment. The current
+admin/write radius remains external trust. The compensating controls are immutable release tags, no
+admin environment bypass, protected workflows, least-privilege jobs, reproducible package
+comparison, canonical-registry-byte confirmation, and read-only control-state checks.
 
 Recovery dispatched from `main` retains `main`-bound provenance, and release tags remain unsigned;
 both are documented accepted residuals. GitHub-hosted runners, the Actions artifact service, and
