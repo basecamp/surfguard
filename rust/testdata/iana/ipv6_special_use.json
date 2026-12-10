@@ -4,7 +4,7 @@
   "url": "https://www.iana.org/assignments/iana-ipv6-special-registry/iana-ipv6-special-registry-1.csv",
   "metadata_url": "https://www.iana.org/assignments/iana-ipv6-special-registry/iana-ipv6-special-registry.xml",
   "registry_updated": "2025-10-09",
-  "source_sha256": "775feea0621dec8735a44fbf30f762e721e8f0a1b3ab7eb341961a88cfce2139",
+  "source_sha256": "bf56772aef97fbf9b4a27c98b8511f2bb1ba96da4b9ccc12ab203a2496faba66",
   "selection": "all",
   "semantic_sha256": "85149a4791e13862ab90b37eed05f5be7a8abd3773c2f9a0dc86661a2d22e67f",
   "prefixes": [
