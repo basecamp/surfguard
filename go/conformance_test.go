@@ -18,6 +18,7 @@ type corpusCase struct {
 	Label     string            `json:"label"`
 	Input     string            `json:"input"`
 	Policies  map[string]string `json:"policies"`
+	Deny      []string          `json:"deny"`
 	Canonical string            `json:"canonical"`
 	Blocked   bool              `json:"blocked"`
 	Note      string            `json:"note"`
@@ -75,6 +76,30 @@ func TestConformanceClassification(t *testing.T) {
 					t.Errorf("%s: %s (%s) under %s: BlockedHost = %v, corpus says %s",
 						name, c.Label, c.Input, policyName, got, verdict)
 				}
+			}
+		}
+	}
+}
+
+func TestConformanceDeniedNetworks(t *testing.T) {
+	for _, c := range corpusCases(t, "denied") {
+		addr := netip.MustParseAddr(c.Input)
+		denies := make([]netip.Prefix, 0, len(c.Deny))
+		for _, network := range c.Deny {
+			denies = append(denies, netip.MustParsePrefix(network))
+		}
+		if len(c.Policies) != len(corpusPolicies()) {
+			t.Fatalf("denied: %s: verdicts for %d policies, want %d", c.Label, len(c.Policies), len(corpusPolicies()))
+		}
+		for policyName, verdict := range c.Policies {
+			policy, ok := corpusPolicies()[policyName]
+			if !ok {
+				t.Fatalf("denied: %s: unknown policy %q", c.Label, policyName)
+			}
+			policy = policy.Deny(denies...)
+			if got := policy.Blocked(addr); got != (verdict == "blocked") {
+				t.Errorf("denied: %s (%s) under %s denying %v: Blocked = %v, corpus says %s",
+					c.Label, c.Input, policyName, c.Deny, got, verdict)
 			}
 		}
 	}

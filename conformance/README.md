@@ -17,6 +17,7 @@ source data.
 | `blocked.json` | Addresses refused under both policies |
 | `allowed.json` | Addresses admitted under the default policy (per-policy verdicts) |
 | `boundaries.json` | Range-edge and policy-divergence cases (per-policy verdicts) |
+| `denied.json` | Addresses judged with the case's `deny` networks added to each policy (Ruby and Go; Rust has no deny) |
 | `legacy_numeric.json` | Legacy `inet_aton` host spellings: classified authoritatively, never sent to DNS |
 | `malformed_numeric_hosts.json` | Malformed IPv4-shaped tokens: refused before any parser or DNS |
 | `non_host_prefixes.json` | Network prefixes: refused, never normalized to a host address |
@@ -26,7 +27,7 @@ source data.
 
 Every file is an object with `schema_version`, `description`, and `cases`.
 
-Classification cases (`blocked.json`, `allowed.json`, `boundaries.json`):
+Classification cases (`blocked.json`, `allowed.json`, `boundaries.json`, and `denied.json`, whose cases add `"deny": ["<CIDR>", …]`):
 
 ```json
 { "label": "…", "input": "<address literal>",

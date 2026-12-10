@@ -301,6 +301,7 @@ verdicts in both implementations. Deliberate divergences:
 | Mapped IPv4 (`::ffff:a.b.c.d`) | blocked in classification | blocked in classification; the dial layer unmaps and judges the embedded IPv4, because that is what the kernel connects to |
 | Enforcement / HTTP layers | out of scope by design (caller pins) | `Control`/`DialContext`/`Client` provided |
 | Adversarial-object hardening (`bind_call`) | required | moot under Go's type system |
+| Policy derivations | `Policy#deny` and `Policy#iana_special_use` | also `Allow`, `AllowLoopback`, ports, redirects and resolver |
 
 ## Not provided
 

@@ -26,6 +26,47 @@ module Surfguard
   MAX_ADDRESSES = 256
   POLICIES = %i[default iana_special_use].freeze
 
+  # An address policy that trusted code derives and passes as `policy:`. Each
+  # derivation returns a new frozen policy, and calls accumulate in any order.
+  # A denied network is refused ahead of every other rule, including as the
+  # IPv4 address embedded in a NAT64 or SIIT translation.
+  class Policy
+    private_class_method :new
+
+    def self.default
+      DEFAULT
+    end
+
+    def self.iana_special_use
+      DEFAULT.iana_special_use
+    end
+
+    def initialize(iana_special_use, denied_networks)
+      @iana_special_use = iana_special_use
+      @denied_networks = denied_networks
+      freeze
+    end
+
+    def iana_special_use
+      self.class.__send__(:new, true, @denied_networks)
+    end
+
+    def deny(*networks)
+      added = networks.map { |network| Surfguard.__send__(:network, network) }
+      self.class.__send__(:new, @iana_special_use, (@denied_networks + added).freeze)
+    end
+
+    def iana_special_use?
+      @iana_special_use
+    end
+
+    def denied?(ip)
+      @denied_networks.any? { |network| network.include?(ip) }
+    end
+
+    DEFAULT = new(false, [].freeze)
+  end
+
   # iana-generator:begin IANA_ALLOCATED_IPV6_UNICAST
   # Generated from IANA IPv6 Global Unicast Status=ALLOCATED rows.
   # Source provenance is checked in under script/iana.
@@ -99,7 +140,7 @@ module Surfguard
   # Return every admitted address, with IPv4 before IPv6 and resolver order
   # retained within each family. Malformed direct input returns [].
   def resolve_public_ips(host, policy: :default)
-    validate_policy!(policy)
+    policy = validate_policy!(policy)
     addresses = resolve(normalize_host(host))
     public_addresses = addresses.reject { |ip| blocked_address?(ip, policy: policy) }
     ipv4, ipv6 = public_addresses.partition(&:ipv4?)
@@ -110,7 +151,7 @@ module Surfguard
 
   # True only when the URL resolves and every answer is admitted.
   def resolvable_public_ip?(url, policy: :default)
-    validate_policy!(policy)
+    policy = validate_policy!(policy)
     addresses = resolve(host_of(normalize_url(url)))
     addresses.none? { |ip| blocked_address?(ip, policy: policy) }
   rescue InvalidInput, Unresolvable
@@ -118,7 +159,7 @@ module Surfguard
   end
 
   def enforce_public_ip(url, policy: :default)
-    validate_policy!(policy)
+    policy = validate_policy!(policy)
     addresses = resolve(host_of(normalize_url(url)))
     if addresses.any? { |ip| blocked_address?(ip, policy: policy) }
       raise Violation, BLOCKED_MESSAGE, cause: nil
@@ -132,7 +173,7 @@ module Surfguard
   # Preserve resolver order here; unlike the plural API this method does not
   # reorder address families.
   def resolve_public_ip(url, policy: :default)
-    validate_policy!(policy)
+    policy = validate_policy!(policy)
     addresses = resolve(host_of(normalize_url(url)))
     return nil if addresses.any? { |ip| blocked_address?(ip, policy: policy) }
 
@@ -143,16 +184,17 @@ module Surfguard
 
   # Classify one endpoint. Malformed inputs and networks fail closed.
   def blocked_address?(ip, policy: :default)
-    validate_policy!(policy)
+    policy = validate_policy!(policy)
     ipaddr = normalize_ip(ip)
 
-    return true if policy == :iana_special_use && iana_special_use?(ipaddr)
+    return true if policy.denied?(ipaddr)
+    return true if policy.iana_special_use? && iana_special_use?(ipaddr)
     return true if ipaddr.ipv4_mapped? || IPV4_COMPATIBLE.include?(ipaddr)
-    return disallowed_ipv4?(ipaddr) if ipaddr.ipv4?
+    return disallowed_ipv4?(ipaddr, policy) if ipaddr.ipv4?
     return true if NAT64_LOCAL_USE.include?(ipaddr)
 
     if NAT64_WELL_KNOWN.include?(ipaddr) || IPV4_TRANSLATABLE.include?(ipaddr)
-      return disallowed_ipv4?(embedded_ipv4(ipaddr), policy: policy)
+      return disallowed_ipv4?(embedded_ipv4(ipaddr), policy)
     end
 
     disallowed_ipv6?(ipaddr)
@@ -162,9 +204,21 @@ module Surfguard
 
   private
     def validate_policy!(policy)
-      return policy if POLICIES.include?(policy)
+      return policy if Policy === policy && policy.frozen?
+      return Policy.public_send(policy) if POLICIES.include?(policy)
 
       raise ArgumentError, "unknown policy", cause: nil
+    end
+
+    def network(value)
+      return copy_ipaddr(value).freeze if IPAddr === value
+
+      text = owned_string(value)
+      raise InvalidInput, cause: nil unless text.match?(%r{\A[0-9A-Fa-f:.]+/[0-9]{1,3}\z})
+
+      copy_ipaddr(IPAddr.new(text)).freeze
+    rescue InvalidInput, IPAddr::Error
+      raise ArgumentError, "invalid network", cause: nil
     end
 
     def normalize_url(url)
@@ -378,8 +432,8 @@ module Surfguard
       ranges.any? { |range| range.include?(ip) }
     end
 
-    def disallowed_ipv4?(ip, policy: :default)
-      (policy == :iana_special_use && iana_special_use?(ip)) ||
+    def disallowed_ipv4?(ip, policy)
+      policy.denied?(ip) || (policy.iana_special_use? && iana_special_use?(ip)) ||
         ip.private? || ip.loopback? || ip.link_local? ||
         DISALLOWED_IPV4.any? { |range| range.include?(ip) }
     end
