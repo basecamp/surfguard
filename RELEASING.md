@@ -25,7 +25,8 @@ test -> source -> build -> package -> independent rebuild -> reconcile -> publis
   downloaded scripts are checked against the source-manifest digests before
   execution.
 - **publish** — the only job that can mint RubyGems credentials, gated by the
-  `release-rubygems` environment (required reviewer: Jeremy) and OIDC trusted
+  `release-rubygems` environment (required reviewers: `jeremy` or `@basecamp/sip`,
+  never the person who started the run) and OIDC trusted
   publishing. No checkout and no artifact-delivered executable code: only the
   `.gem` enters this job. It has no checkout, Ruby setup, installer, downloaded
   script, or arbitrary executable download and uses the hosted `gem` command
@@ -354,7 +355,8 @@ the tag rests on the run's logged rebuild-equality proof.
 Repository-level controls **cannot defend against malicious repository
 administrators**: admins can edit the controls themselves. With 19 effective
 admins on this repo, that residual exposure is real. The setup below narrows
-*routine* release authority to Jeremy; it does not and cannot make admins
+*routine* release authority to members of `@basecamp/surfguard-releasers`,
+with a second person's approval; it does not and cannot make admins
 powerless. Before announcing Surfguard as a public security control, re-audit
 effective admin membership, reduce it, and/or impose independently managed
 org-level governance (org rulesets). That risk cannot be eliminated by another
@@ -380,23 +382,25 @@ repeated. Replace IDs where noted.
    gh api repos/basecamp/surfguard --jq .allow_auto_merge
    ```
 
-2. **Release actor** — a dedicated one-member team
-   (`@basecamp/surfguard-releasers`, member: Jeremy), or a dedicated GitHub
+2. **Release actor** — a dedicated team
+   (`@basecamp/surfguard-releasers`), or a dedicated GitHub
    App if org-team creation is unavailable. **Never `RepositoryRole: admin`
    as a bypass actor** — that would grant all 19 admins release authority.
 
-3. **Environment `release-rubygems`** — required reviewer is Jeremy's
-   **numeric user id**; `prevent_self_review: false` (deliberate: the gate
-   stops the other collaborators, not Jeremy); **`can_admins_bypass: false`**
+3. **Environment `release-rubygems`** — required reviewers are `jeremy`'s
+   **numeric user id** and the `@basecamp/sip` team; `prevent_self_review:
+   true` (the member of `@basecamp/surfguard-releasers` who tags a release
+   cannot approve it); **`can_admins_bypass: false`**
    (admins bypass protection rules by default otherwise); deployment branch
    policy restricted to `v*` **tags**:
 
    ```sh
    reviewer_id=$(gh api users/jeremy --jq .id)
+   team_id=$(gh api orgs/basecamp/teams/sip --jq .id)
    gh api -X PUT repos/basecamp/surfguard/environments/release-rubygems \
      --input - <<JSON
-   { "reviewers": [{ "type": "User", "id": ${reviewer_id} }],
-     "prevent_self_review": false,
+   { "reviewers": [{ "type": "User", "id": ${reviewer_id} }, { "type": "Team", "id": ${team_id} }],
+     "prevent_self_review": true,
      "can_admins_bypass": false,
      "deployment_branch_policy": { "protected_branches": false, "custom_branch_policies": true } }
    JSON
@@ -406,15 +410,16 @@ repeated. Replace IDs where noted.
    gh api repos/basecamp/surfguard/environments/release-rubygems/deployment-branch-policies
    ```
 
-3a. **Environment `release-recovery`** — same reviewer and
+3a. **Environment `release-recovery`** — same reviewers,
+   `prevent_self_review: true`, and
    `can_admins_bypass: false` as above, with deployment branch policies for
    both `main` (branch type) and `v*` (tag type): recovery is preferably
    dispatched on the release tag (binding provenance to it) and falls back
    to `main`. This environment gates only the recovery `attest` job's
    OIDC/attestation authority.
 
-3b. **Environment `github-release`** — same reviewer,
-   `prevent_self_review: false`, and `can_admins_bypass: false`, also with
+3b. **Environment `github-release`** — same reviewers,
+   `prevent_self_review: true`, and `can_admins_bypass: false`, also with
    `main` (branch) and `v*` (tag) deployment policies. This distinct
    environment gates the `contents: write` GitHub Release job in both normal
    and recovery workflows. Configure and read back both environments before
@@ -422,11 +427,12 @@ repeated. Replace IDs where noted.
 
    ```sh
    reviewer_id=$(gh api users/jeremy --jq .id)
+   team_id=$(gh api orgs/basecamp/teams/sip --jq .id)
    for environment in release-recovery github-release; do
      gh api -X PUT "repos/basecamp/surfguard/environments/${environment}" \
        --input - <<JSON
-   { "reviewers": [{ "type": "User", "id": ${reviewer_id} }],
-     "prevent_self_review": false,
+   { "reviewers": [{ "type": "User", "id": ${reviewer_id} }, { "type": "Team", "id": ${team_id} }],
+     "prevent_self_review": true,
      "can_admins_bypass": false,
      "deployment_branch_policy": { "protected_branches": false, "custom_branch_policies": true } }
    JSON
@@ -458,7 +464,7 @@ repeated. Replace IDs where noted.
    revoke path assumes it), required status check **`CI`** bound to the
    GitHub Actions app (integration_id **15368**) with strict up-to-date
    policy, block deletion + force pushes. Bypass: the release team with
-   `bypass_mode: pull_request` (so Jeremy's own PRs don't deadlock on
+   `bypass_mode: pull_request` (so a releaser's own PRs don't deadlock on
    self-approval). Read back.
 
 6. **Server-side SHA pinning** — after the pinned workflows merge, enable
