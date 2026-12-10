@@ -152,7 +152,7 @@ jobs:
             echo "rubygems_sha256=${rubygems_sha256}"
           } >> "$GITHUB_OUTPUT"
           echo "tagged toolchain pins: ruby ${ruby_version}, rubygems ${rubygems_version}"
-      - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
+      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
         with:
           ruby-version: ${{ steps.pins.outputs.ruby }}
           bundler-cache: false
@@ -219,7 +219,7 @@ jobs:
           git merge-base --is-ancestor "$EXPECTED_TAG_SHA" origin/main
           mkdir tagged-src
           git archive "refs/tags/v${VERSION}" | tar --extract --directory tagged-src
-      - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
+      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
         with:
           ruby-version: ${{ needs.rebuild.outputs.ruby_version }}
           bundler-cache: false
@@ -356,7 +356,7 @@ jobs:
             fi
           fi
       - name: Create the GitHub Release from the canonical bytes # zizmor: ignore[superfluous-actions] -- the pinned action provides fail-on-unmatched-files, reviewed release-note handling, prerelease handling, target_commitish, and overwrite control as one operation
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: v${{ inputs.version }}
           target_commitish: ${{ steps.tag.outputs.sha }}
