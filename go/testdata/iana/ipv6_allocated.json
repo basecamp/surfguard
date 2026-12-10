@@ -4,7 +4,7 @@
   "url": "https://www.iana.org/assignments/ipv6-unicast-address-assignments/ipv6-unicast-address-assignments.csv",
   "metadata_url": "https://www.iana.org/assignments/ipv6-unicast-address-assignments/ipv6-unicast-address-assignments.xml",
   "registry_updated": "2025-10-10",
-  "source_sha256": "ebff425bb1acbbea29c4f28146930873faddd5ee57260e95b57ed9e04ea21dd8",
+  "source_sha256": "65d96c4fb7bfe5e314bb5832edb2f1957cfcfe764a7d983485a4e1704011ef18",
   "selection": "status_allocated",
   "semantic_sha256": "b511f06a77effdbad197631e735dc51a118b16937cf4530a25374aa4f7b7ef6e",
   "prefixes": [

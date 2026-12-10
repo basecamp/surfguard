@@ -3,8 +3,8 @@
   "registry": "ipv4_special_use",
   "url": "https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry-1.csv",
   "metadata_url": "https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xml",
-  "registry_updated": "2025-10-09",
-  "source_sha256": "e3e39e76d00b1677335db8e9a805c7b9480ea2f4dc9e33f0b93cd3a905128d73",
+  "registry_updated": "2026-12-08",
+  "source_sha256": "eb6a86019369dfaa928ce6122a9ffa64a60478654ea3122efd146892695d955b",
   "selection": "all",
   "semantic_sha256": "a5f33a00a9c52f4e407a9a2c32ae63943fb752abbc9b2388f540a72e35f24d58",
   "prefixes": [
