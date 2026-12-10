@@ -152,7 +152,7 @@ jobs:
             echo "rubygems_sha256=${rubygems_sha256}"
           } >> "$GITHUB_OUTPUT"
           echo "tagged toolchain pins: ruby ${ruby_version}, rubygems ${rubygems_version}"
-      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
+      - uses: ruby/setup-ruby@dded702b094698505298fa97dd589e6cd7f0db38 # v1.347.0
         with:
           ruby-version: ${{ steps.pins.outputs.ruby }}
           bundler-cache: false
@@ -219,7 +219,7 @@ jobs:
           git merge-base --is-ancestor "$EXPECTED_TAG_SHA" origin/main
           mkdir tagged-src
           git archive "refs/tags/v${VERSION}" | tar --extract --directory tagged-src
-      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
+      - uses: ruby/setup-ruby@dded702b094698505298fa97dd589e6cd7f0db38 # v1.347.0
         with:
           ruby-version: ${{ needs.rebuild.outputs.ruby_version }}
           bundler-cache: false
